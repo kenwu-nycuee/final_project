@@ -137,13 +137,20 @@ void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
 
 // Puts every ghost back at its starting cell.
 // main() calls this when a game starts and after Pac-Man is caught.
+
+void resetGhost(int ghostRow[], int ghostCol[], int ghostDir[],
+                 const int ghostStartRow[], const int ghostStartCol[],
+                 int i){
+    ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
+    ghostDir[i] = NO_DIR;
+}
 void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
                  const int ghostStartRow[], const int ghostStartCol[],
                  int numGhosts) {
 
     for (int i = 0; i < numGhosts; i++){
-        ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
-        ghostDir[i] = NO_DIR;
+        resetGhost(ghostRow, ghostCol, ghostDir,
+                 ghostStartRow, ghostStartCol, i);
     }
 }
 
@@ -326,7 +333,7 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 // moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
 void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, bool pp) {
     // TODO:
-    // 1. Make a list (an int array of size 4 and a ) of the directions d
+    // 1. Make a list (an int array of size 4 and a count) of the directions d
     //    the ghost may take: the cell in direction d is not a wall, and d is
     //    not OPPOSITE[dir] (ghosts do not turn back). If dir is NO_DIR, every
     //    direction that is not a wall may be taken.
@@ -335,6 +342,8 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, bool p
     //    - otherwise, OPPOSITE[dir] is the only choice.
     // 3. Pick a random direction from the list using rand() % , set dir
     //    to it, and move the ghost one cell in that direction.
+
+    
 
     // Shortest path ghosts(BFS)
     // Avoid player after a power pellet is eaten, i.e. pp == 1
@@ -504,8 +513,10 @@ int main(int argc, char* argv[]) {
                 sleepMs(1000);
                 continue;
             }
-            if (caughtGhost) {
-                // reset single ghost
+            if (caughtGhost != -1) {
+                score += GST_SCORE;
+                resetGhost(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, caughtGhost);
+                continue;
             }
 
             drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "");
