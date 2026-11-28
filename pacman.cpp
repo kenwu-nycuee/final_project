@@ -36,7 +36,7 @@ const int MAX_GHOSTS = 4;     // at most 4 ghosts ('G') in a maze
 
 const int START_LIVES = 3;
 const int DOT_SCORE = 10;     // points for eating one dot
-const int STEP_MS = 150;      // length of one game step, in milliseconds
+const int STEP_MS = 3000;      // length of one game step, in milliseconds
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
@@ -94,7 +94,7 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
             newLine.pop_back();
         }
 
-        if (!newLine.empty() && newLine.size() != COLS){
+        if (newLine.size() != COLS){
             return false;
         }
 

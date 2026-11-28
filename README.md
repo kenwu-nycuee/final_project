@@ -11,3 +11,6 @@ git status
 git add .
 git commit -m "完成某某功能"
 git push
+
+when executing:
+wt.exe --size 90,30 wsl.exe --cd "$(pwd)" ./pacman
