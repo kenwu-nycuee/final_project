@@ -43,6 +43,7 @@ const int PP_MS = 6000;       // length of one power pellet
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
+const int DIRS = 4;
 const int NO_DIR = -1;
 const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
 const int DR[4] = {-1, 1, 0, 0};
@@ -331,7 +332,7 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 // Moves one ghost one cell in a random direction. row, col and dir are the
 // variables of that ghost; main() calls this once for every ghost, e.g.
 // moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
-void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, bool pp) {
+void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
     // TODO:
     // 1. Make a list (an int array of size 4 and a count) of the directions d
     //    the ghost may take: the cell in direction d is not a wall, and d is
@@ -340,17 +341,49 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, bool p
     // 2. If the list is empty, the ghost is in a dead end:
     //    - if dir is NO_DIR, return (the ghost cannot move);
     //    - otherwise, OPPOSITE[dir] is the only choice.
-    // 3. Pick a random direction from the list using rand() % , set dir
+    // 3. Pick a random direction from the list using rand() % counter, set dir
     //    to it, and move the ghost one cell in that direction.
 
-    
+    int directions[DIRS] = {0}, counter;
+    for (int i = 0; i < DIRS; i++){
+        if (!isWall(maze, row + DR[i], col + DC[i]) && (dir == NO_DIR || dir != OPPOSITE[dir])){
+            directions[i] = 1; counter++;
+        }
+    }
+
+    if (counter == 0){
+        if (dir == NO_DIR){
+            return;
+        } else {
+            dir = OPPOSITE[dir];
+        }
+    }
+
+    int randNum = rand() % counter;
+
+    for (int i = 0; i < DIRS; i++){
+        if (directions[i] != 1){
+            randNum += 1;
+        } else {
+            if (i == randNum){
+                dir = i;
+            }
+        }
+    }
+
+    row += DR[dir]; col += DC[dir];
 
     // Shortest path ghosts(BFS)
     // Avoid player after a power pellet is eaten, i.e. pp == 1
-
-
 }
 
+void BFSmapMaker(const char maze[ROWS][COLS], int pacRow, int pacCol){
+    
+}
+
+void moveGhostBFS(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
+
+}
 // ======================================================================
 // Step 4: getting caught
 // After this step, a ghost that catches Pac-Man costs a life, and the game
@@ -486,7 +519,12 @@ int main(int argc, char* argv[]) {
             int caughtGhost = cheakCaughtGhost(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             if (!caught && caughtGhost == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
-                    moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i], pp);
+                    if (!pp){
+                        moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]);
+                    } else {
+
+                    }
+                    
                 }
                 caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
                 caughtGhost = cheakCaughtGhost(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
