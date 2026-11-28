@@ -327,6 +327,8 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
     //    - otherwise, OPPOSITE[dir] is the only choice.
     // 3. Pick a random direction from the list using rand() % , set dir
     //    to it, and move the ghost one cell in that direction.
+
+
 }
 
 // ======================================================================
@@ -341,6 +343,12 @@ bool checkCaught(int pacRow, int pacCol,
     // TODO:
     // Go through the ghosts (0 to numGhosts - 1). If one is at
     // (pacRow, pacCol), return true. Otherwise, return false.
+
+    for (int i = 0; i < numGhosts; i++){
+        if (ghostRow[i] == pacRow && ghostCol[i] == pacCol){
+            return true;
+        }
+    }
     return false;
 }
 
