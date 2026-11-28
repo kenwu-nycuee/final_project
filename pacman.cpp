@@ -85,7 +85,7 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
 
     numGhosts = 0, dotsLeft = 0;
 
-    int rowCount = 0;
+    int row = 0;
 
     string newLine;
 
@@ -94,27 +94,27 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
             newLine.pop_back();
         }
 
-        if (newLine.size() != COLS){
+        if (!newLine.empty() && newLine.size() != COLS){
             return false;
         }
 
-        for (int colCount = 0; colCount < newLine.size(); colCount++){
-            maze[rowCount][colCount] = newLine[colCount];
-            if (newLine[colCount] == '.' || newLine[colCount] == 'o'){
+        for (int col = 0; col < newLine.size(); col++){
+            maze[row][col] = newLine[col];
+            if (newLine[col] == '.' || newLine[col] == 'o'){
                 dotsLeft++;
-            } else if (newLine[colCount] == 'G' && numGhosts < MAX_GHOSTS){
-                maze[rowCount][colCount] = ' ';
-                ghostStartRow[numGhosts] = rowCount; ghostStartCol[numGhosts] = colCount;
+            } else if (newLine[col] == 'G' && numGhosts < MAX_GHOSTS){
+                maze[row][col] = ' ';
+                ghostStartRow[numGhosts] = row; ghostStartCol[numGhosts] = col;
                 numGhosts++;
-            } else if (newLine[colCount] == 'P'){
-                maze[rowCount][colCount] = ' ';
-                pacStartRow = rowCount; pacStartCol = colCount;
+            } else if (newLine[col] == 'P'){
+                maze[row][col] = ' ';
+                pacStartRow = row; pacStartCol = col;
             }
         }
-        rowCount++;
+        row++;
     }
 
-    if (rowCount < ROWS){
+    if (row < ROWS){
         return false;
     }
 
@@ -127,9 +127,6 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
 // main() calls this when a game starts and after Pac-Man is caught.
 void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
                  int pacStartRow, int pacStartCol) {
-    // TODO:
-    // Set pacRow and pacCol to the starting cell, and set pacDir and wantDir
-    // to NO_DIR.
 
     pacRow = pacStartRow; pacCol = pacStartCol;
     pacDir = NO_DIR; wantDir = NO_DIR;
@@ -140,9 +137,6 @@ void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
 void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
                  const int ghostStartRow[], const int ghostStartCol[],
                  int numGhosts) {
-    // TODO:
-    // For every ghost i (0 to numGhosts - 1), set ghostRow[i] and ghostCol[i]
-    // to its starting cell, and set ghostDir[i] to NO_DIR.
 
     for (int i = 0; i < numGhosts; i++){
         ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
@@ -175,24 +169,29 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
     moveCursorHome();
     for (int row = 0; row < ROWS; row++){
         for (int col = 0; col < COLS; col++){
+            bool printed = false;
             if (row == pacRow && col == pacCol){
                 cout << "C ";
+                printed = true;
             } else {
                 for (int i = 0; i < numGhosts; i++){
-                    if (row == ghostCol[i] && col == ghostCol[i]){
+                    if (row == ghostRow[i] && col == ghostCol[i]){
                         cout << "M ";
+                        printed = true;
+                        break;
                     }
                 }
             }
-            
-            if (maze[row][col] == '#'){
-                cout << "##";
-            } else if (maze[row][col] == '.'){
-                cout << ". ";
-            } else if (maze[row][col] == 'o'){
-                cout << "o ";
-            } else if (maze[row][col] == ' '){
-                cout << "  ";
+            if (!printed){
+                if (maze[row][col] == '#'){
+                    cout << "##";
+                } else if (maze[row][col] == '.'){
+                    cout << ". ";
+                } else if (maze[row][col] == 'o'){
+                    cout << "o ";
+                } else if (maze[row][col] == ' '){
+                    cout << "  ";
+                }
             }
         }
         cout << '\n';
@@ -273,14 +272,14 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 // moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
 void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
     // TODO:
-    // 1. Make a list (an int array of size 4 and a count) of the directions d
+    // 1. Make a list (an int array of size 4 and a ) of the directions d
     //    the ghost may take: the cell in direction d is not a wall, and d is
     //    not OPPOSITE[dir] (ghosts do not turn back). If dir is NO_DIR, every
     //    direction that is not a wall may be taken.
     // 2. If the list is empty, the ghost is in a dead end:
     //    - if dir is NO_DIR, return (the ghost cannot move);
     //    - otherwise, OPPOSITE[dir] is the only choice.
-    // 3. Pick a random direction from the list using rand() % count, set dir
+    // 3. Pick a random direction from the list using rand() % , set dir
     //    to it, and move the ghost one cell in that direction.
 }
 
