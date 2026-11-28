@@ -181,7 +181,7 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
             } else if (maze[row][col] == '#'){
                 cout << "##";
             } else if (maze[row][col] == '.'){
-                cout << '. ';
+                cout << ". ";
             } else if (maze[row][col] == 'o'){
                 cout << "o ";
             } else if (maze[row][col] == ' '){
