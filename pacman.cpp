@@ -36,7 +36,7 @@ const int MAX_GHOSTS = 4;     // at most 4 ghosts ('G') in a maze
 
 const int START_LIVES = 3;
 const int DOT_SCORE = 10;     // points for eating one dot
-const int STEP_MS = 3000;      // length of one game step, in milliseconds
+const int STEP_MS = 150;      // length of one game step, in milliseconds
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
@@ -217,7 +217,16 @@ bool isWall(const char maze[ROWS][COLS], int row, int col) {
     // and COLS - 1, or maze[row][col] is '#'. Otherwise, return false.
     // (Check the range first: maze[row][col] must never be read with a row or
     // col outside the maze.)
-    return true;
+
+    if (row < 0 || row > ROWS - 1 || col < 0 || col > COLS - 1){
+        return true;
+    }
+    
+    if (maze[row][col] == '#'){
+        return true;
+    }
+
+    return false;
 }
 
 // Reads every key pressed since the last game step and updates wantDir.
@@ -238,6 +247,17 @@ bool handleInput(int& wantDir) {
     //     'q' or 'Q'  ->  return false
     // (Optional: also accept the arrow keys KEY_UP, KEY_DOWN, KEY_LEFT and
     // KEY_RIGHT.)
+
+    int key = readKey();
+    while (key != KEY_NONE){
+        if (key == 'q' || key == 'Q') return false;
+        else if (key == 'w' || key == 'W' || key == KEY_UP) wantDir = UP;
+        else if (key == 'a' || key == 'A' || key == KEY_LEFT) wantDir = LEFT;
+        else if (key == 's' || key == 'S' || key == KEY_DOWN) wantDir = DOWN;
+        else if (key == 'd' || key == 'D' || key == KEY_RIGHT) wantDir = RIGHT;
+           
+        key = readKey();
+    }
     return true;
 }
 
@@ -252,6 +272,26 @@ void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
     // 2. If pacDir is NO_DIR, or the cell next to Pac-Man in direction pacDir
     //    is a wall, return: Pac-Man stays where he is.
     // 3. Move Pac-Man one cell in direction pacDir.
+
+    /*
+    // Directions. DR[d] and DC[d] are the row and column change of one step in
+    // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
+    const int NO_DIR = -1;
+    const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
+    const int DR[4] = {-1, 1, 0, 0};
+    const int DC[4] = {0, 0, -1, 1};
+    const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
+    */
+
+    if (wantDir != NO_DIR && !isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])){
+        pacDir = wantDir;
+    }
+    
+    if (pacDir == NO_DIR || isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
+        return;
+    }
+
+    pacRow += DR[pacDir]; pacCol += DC[pacDir];
 }
 
 // Eats the dot at Pac-Man's cell, if there is one.
@@ -260,6 +300,12 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
     // TODO:
     // If maze[pacRow][pacCol] is '.' or 'o', change it to ' ', add DOT_SCORE
     // to score, and subtract 1 from dotsLeft.
+
+    if (maze[pacRow][pacCol] == '.' || maze[pacRow][pacCol] == 'o'){
+        maze[pacRow][pacCol] = ' ';
+        score += DOT_SCORE;
+        dotsLeft -= 1;
+    }
 }
 
 // ======================================================================
