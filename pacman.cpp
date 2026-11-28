@@ -90,7 +90,7 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
     string newLine;
 
     while (getline(gameMap, newLine)){
-        if (newLine.back() == '\r'){
+        if (!newLine.empty() && newLine.back() == '\r'){
             newLine.pop_back();
         }
 
@@ -100,20 +100,21 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
 
         for (int colCount = 0; colCount < newLine.size(); colCount++){
             maze[rowCount][colCount] = newLine[colCount];
-
-            if (newLine[colCount] == '.'){
+            if (newLine[colCount] == '.' || newLine[colCount] == 'o'){
                 dotsLeft++;
-            } else if (newLine[colCount] = 'G'){
+            } else if (newLine[colCount] == 'G' && numGhosts < MAX_GHOSTS){
+                maze[rowCount][colCount] = ' ';
                 ghostStartRow[numGhosts] = rowCount; ghostStartCol[numGhosts] = colCount;
                 numGhosts++;
             } else if (newLine[colCount] == 'P'){
+                maze[rowCount][colCount] = ' ';
                 pacStartRow = rowCount; pacStartCol = colCount;
             }
         }
         rowCount++;
-    };
+    }
 
-    if (rowCount != ROWS){
+    if (rowCount < ROWS){
         return false;
     }
 
@@ -174,11 +175,17 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
     moveCursorHome();
     for (int row = 0; row < ROWS; row++){
         for (int col = 0; col < COLS; col++){
-            if (maze[row][col] == 'P'){
+            if (row == pacRow && col == pacCol){
                 cout << "C ";
-            } else if (maze[row][col] == 'G'){
-                cout << "M ";
-            } else if (maze[row][col] == '#'){
+            } else {
+                for (int i = 0; i < numGhosts; i++){
+                    if (row == ghostCol[i] && col == ghostCol[i]){
+                        cout << "M ";
+                    }
+                }
+            }
+            
+            if (maze[row][col] == '#'){
                 cout << "##";
             } else if (maze[row][col] == '.'){
                 cout << ". ";
