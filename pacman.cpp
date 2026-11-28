@@ -344,10 +344,10 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
     // 3. Pick a random direction from the list using rand() % counter, set dir
     //    to it, and move the ghost one cell in that direction.
 
-    int directions[DIRS] = {0}, counter;
-    for (int i = 0; i < DIRS; i++){
-        if (!isWall(maze, row + DR[i], col + DC[i]) && (dir == NO_DIR || dir != OPPOSITE[dir])){
-            directions[i] = 1; counter++;
+    int directions[DIRS] = {0}, counter = 0;
+    for (int d = 0; d < DIRS; d++){
+        if (!isWall(maze, row + DR[d], col + DC[d]) && (dir == NO_DIR || d != OPPOSITE[dir])){
+            directions[d] = 1; counter++;
         }
     }
 
@@ -359,7 +359,7 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
         }
     }
 
-    int randNum = rand() % counter;
+    int randNum = (counter != 0) ? rand() % counter : DIRS; // I don't want to write line 374 twice
 
     for (int i = 0; i < DIRS; i++){
         if (directions[i] != 1){
@@ -378,12 +378,17 @@ void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir) {
 }
 
 void BFSmapMaker(const char maze[ROWS][COLS], int pacRow, int pacCol){
-    
+
 }
 
 void moveGhostBFS(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
 
 }
+
+void moveGhostPP(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
+
+}
+
 // ======================================================================
 // Step 4: getting caught
 // After this step, a ghost that catches Pac-Man costs a life, and the game
