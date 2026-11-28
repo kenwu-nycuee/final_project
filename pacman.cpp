@@ -369,18 +369,14 @@ void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
+int findBFS(){
+    
+}
+
 void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS], int pacRow, int pacCol){
     BFSmap[pacRow][pacCol] = 0;
-    int value = 1;
-    while (value < ROWS || value < COLS){
-        for (int i = -1 * value; i < value; i++){
-            BFSmap[pacRow - value][pacCol + i] = value;
-            BFSmap[pacRow + value][pacCol + i] = value;
-            BFSmap[pacRow + i][pacCol - value] = value;
-            BFSmap[pacRow + i][pacCol + value] = value;
-        }
-        value++;
-    }
+
+
 }
 
 void moveGhostBFS(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir, int pp){
