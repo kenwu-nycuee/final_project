@@ -83,6 +83,43 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
         return false;
     }
 
+    numGhosts = 0, dotsLeft = 0;
+
+    int rowCount = 0;
+
+    string newLine;
+
+    while (getline(gameMap, newLine)){
+        if (newLine.back() == '\r'){
+            newLine.pop_back();
+        }
+
+        if (newLine.size() != COLS){
+            return false;
+        }
+
+        for (int colCount = 0; colCount < newLine.size(); colCount++){
+            maze[rowCount][colCount] = newLine[colCount];
+
+            if (newLine[colCount] == '.'){
+                dotsLeft++;
+            } else if (newLine[colCount] = 'G'){
+                ghostStartRow[numGhosts] = rowCount; ghostStartCol[numGhosts] = colCount;
+                numGhosts++;
+            } else if (newLine[colCount] == 'P'){
+                pacStartRow = rowCount; pacStartCol = colCount;
+            }
+        }
+        rowCount++;
+    };
+
+    if (rowCount != ROWS){
+        return false;
+    }
+
+    gameMap.close();
+
+    return true;
 }
 
 // Puts Pac-Man back at his starting cell, standing still.
@@ -92,6 +129,9 @@ void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
     // TODO:
     // Set pacRow and pacCol to the starting cell, and set pacDir and wantDir
     // to NO_DIR.
+
+    pacRow = pacStartRow; pacCol = pacStartCol;
+    pacDir = NO_DIR; wantDir = NO_DIR;
 }
 
 // Puts every ghost back at its starting cell.
@@ -102,6 +142,11 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
     // TODO:
     // For every ghost i (0 to numGhosts - 1), set ghostRow[i] and ghostCol[i]
     // to its starting cell, and set ghostDir[i] to NO_DIR.
+
+    for (int i = 0; i < numGhosts; i++){
+        ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
+        ghostDir[i] = NO_DIR;
+    }
 }
 
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
@@ -125,6 +170,32 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
     //    from a longer status line in the previous frame.)
     // 4. Print the line "W/A/S/D: move   Q: quit", then call cout.flush() so
     //    the whole frame appears at once.
+
+    moveCursorHome();
+    for (int row = 0; row < ROWS; row++){
+        for (int col = 0; col < COLS; col++){
+            if (maze[row][col] == 'P'){
+                cout << "C ";
+            } else if (maze[row][col] == 'G'){
+                cout << "M ";
+            } else if (maze[row][col] == '#'){
+                cout << "##";
+            } else if (maze[row][col] == '.'){
+                cout << '. ';
+            } else if (maze[row][col] == 'o'){
+                cout << "o ";
+            } else if (maze[row][col] == ' '){
+                cout << "  ";
+            }
+        }
+        cout << '\n';
+    }
+
+    cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
+
+    cout << "W/A/S/D: move   Q: quit";
+
+    cout.flush();
 }
 
 // ======================================================================

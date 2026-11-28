@@ -3,7 +3,7 @@ The final project of Introduction to Computers and Programming.
 
 
 when starting:
-cd ~/projects/專案名
+cd ~/projects/fianl_project
 git pull
 
 when ending:
