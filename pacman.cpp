@@ -63,25 +63,9 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
               int& pacStartRow, int& pacStartCol,
               int ghostStartRow[], int ghostStartCol[], int& numGhosts,
               int& dotsLeft) {
-    // TODO:
-    // 1. Open the file with an ifstream. If it cannot be opened, return false.
-    // 2. Set numGhosts and dotsLeft to 0.
-    // 3. Read ROWS lines with getline(). If the file has fewer than ROWS lines,
-    //    or a line does not have exactly COLS characters, return false.
-    //    (If a line ends with '\r', the file was saved on Windows: remove the
-    //    '\r' before checking the length.)
-    // 4. Copy every character of row r into maze[r][0 .. COLS-1]. While doing
-    //    so:
-    //    - 'P': save (r, c) in pacStartRow and pacStartCol, and store ' ' in
-    //           the maze instead.
-    //    - 'G': save (r, c) in ghostStartRow[numGhosts] and
-    //           ghostStartCol[numGhosts], add 1 to numGhosts, and store ' ' in
-    //           the maze instead. Ignore any ghost after the first MAX_GHOSTS.
-    //    - '.' or 'o': add 1 to dotsLeft.
-    // 5. Return true.
 
     ifstream gameMap;
-    gameMap.open(filename);
+    gameMap.open(filename); // Open the file.
 
     if (gameMap.fail()){
         return false;
@@ -89,37 +73,41 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
 
     numGhosts = 0, dotsLeft = 0;
 
-    int row = 0;
+    int row = 0;    // Initialize the row count.
 
     string newLine;
 
-    while (getline(gameMap, newLine)){
+    while (getline(gameMap, newLine)){  // Read the rows.
+        // Remove '/r' on the end of the row if necessary.
         if (!newLine.empty() && newLine.back() == '\r'){
-            newLine.pop_back();
+            newLine.pop_back(); 
         }
 
         if (newLine.size() != COLS){
-            return false;
+            return false;   // Check the length of current row.
         }
 
-        for (int col = 0; col < newLine.size(); col++){
-            maze[row][col] = newLine[col];
+        for (int col = 0; col < newLine.size(); col++){            
+            maze[row][col] = newLine[col];  // Load the map.txt into the map matrix.
             if (newLine[col] == '.' || newLine[col] == 'o'){
-                dotsLeft++;
+                dotsLeft++; // Count dot and pp.
             } else if (newLine[col] == 'G' && numGhosts < MAX_GHOSTS){
                 maze[row][col] = ' ';
-                ghostStartRow[numGhosts] = row; ghostStartCol[numGhosts] = col;
+                // Store the position of the ghosts.
+                ghostStartRow[numGhosts] = row;
+                ghostStartCol[numGhosts] = col;
                 numGhosts++;
             } else if (newLine[col] == 'P'){
                 maze[row][col] = ' ';
-                pacStartRow = row; pacStartCol = col;
+                // Store the position of the player.
+                pacStartRow = row; pacStartCol = col;   
             }
         }
         row++;
     }
 
     if (row < ROWS){
-        return false;
+        return false;   // Check the row counts of the map.
     }
 
     gameMap.close();
@@ -138,13 +126,6 @@ void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
 
 // Puts every ghost back at its starting cell.
 // main() calls this when a game starts and after Pac-Man is caught.
-
-void resetGhost(int ghostRow[], int ghostCol[], int ghostDir[],
-                 const int ghostStartRow[], const int ghostStartCol[],
-                 int i){
-    ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
-    ghostDir[i] = NO_DIR;
-}
 void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
                  const int ghostStartRow[], const int ghostStartCol[],
                  int numGhosts) {
@@ -155,27 +136,22 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
     }
 }
 
+// Put a single ghost back at its starting cell.
+// main() call this when a ghost was caught by Pac-man while PP is active.
+void resetGhost(int ghostRow[], int ghostCol[], int ghostDir[],
+                 const int ghostStartRow[], const int ghostStartCol[],
+                 int i){
+
+    ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
+    ghostDir[i] = NO_DIR;
+}
+
+
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
 // `message` is a short text from main(), such as "READY!"; it may be empty.
 void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
               const int ghostRow[], const int ghostCol[], int numGhosts,
               int score, int lives, string message) {
-    // TODO:
-    // 1. Call moveCursorHome(), so the new frame is printed over the old one.
-    // 2. For every row r and every column c, print TWO characters for the cell
-    //    (terminal characters are tall and narrow, so this keeps the maze from
-    //    looking squashed). Check in this order:
-    //      Pac-Man is at (r, c)   ->  "C "
-    //      a ghost is at (r, c)   ->  "M "
-    //      otherwise, by maze[r][c]:
-    //        '#' -> "##"    '.' -> ". "    'o' -> "o "    ' ' -> "  "
-    //    Print "\n" at the end of every row.
-    // 3. Print a status line with the score, the lives and the message, e.g.
-    //      Score: 120   Lives: 2   READY!
-    //    End it with "\033[K\n". ("\033[K" erases any characters left over
-    //    from a longer status line in the previous frame.)
-    // 4. Print the line "W/A/S/D: move   Q: quit", then call cout.flush() so
-    //    the whole frame appears at once.
 
     moveCursorHome();
     for (int row = 0; row < ROWS; row++){
@@ -193,21 +169,23 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
                     }
                 }
             }
-            if (!printed){
+
+            if (!printed){  // If the address has neither the Pac-man of the ghosts.
                 if (maze[row][col] == '#'){
-                    cout << "##";
+                    cout << "##";   // Wall.
                 } else if (maze[row][col] == '.'){
-                    cout << ". ";
+                    cout << ". ";   // Dots.
                 } else if (maze[row][col] == 'o'){
-                    cout << "o ";
+                    cout << "o ";   // PP.
                 } else if (maze[row][col] == ' '){
-                    cout << "  ";
+                    cout << "  ";   // Blank.
                 }
             }
         }
         cout << '\n';
     }
 
+    // Status end other messages.
     cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
 
     cout << "W/A/S/D: move   Q: quit";
@@ -223,18 +201,13 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
 
 // Returns true if (row, col) is a wall or is outside the maze.
 bool isWall(const char maze[ROWS][COLS], int row, int col) {
-    // TODO:
-    // Return true if row is not between 0 and ROWS - 1, col is not between 0
-    // and COLS - 1, or maze[row][col] is '#'. Otherwise, return false.
-    // (Check the range first: maze[row][col] must never be read with a row or
-    // col outside the maze.)
 
     if (row < 0 || row > ROWS - 1 || col < 0 || col > COLS - 1){
-        return true;
+        return true;    // (row, col) is outside the maze.
     }
     
     if (maze[row][col] == '#'){
-        return true;
+        return true;    //(row, col) is a wall.
     }
 
     return false;
@@ -243,25 +216,10 @@ bool isWall(const char maze[ROWS][COLS], int row, int col) {
 // Reads every key pressed since the last game step and updates wantDir.
 // Returns false if the player pressed Q (quit); returns true otherwise.
 bool handleInput(int& wantDir) {
-    // TODO:
-    // Call readKey() repeatedly until it returns KEY_NONE (no more keys):
-    //     int key = readKey();
-    //     while (key != KEY_NONE) {
-    //         ... handle key ...
-    //         key = readKey();
-    //     }
-    // Handle each key as follows:
-    //     'w' or 'W'  ->  wantDir = UP
-    //     's' or 'S'  ->  wantDir = DOWN
-    //     'a' or 'A'  ->  wantDir = LEFT
-    //     'd' or 'D'  ->  wantDir = RIGHT
-    //     'q' or 'Q'  ->  return false
-    // (Optional: also accept the arrow keys KEY_UP, KEY_DOWN, KEY_LEFT and
-    // KEY_RIGHT.)
 
     int key = readKey();
     while (key != KEY_NONE){
-        if (key == 'q' || key == 'Q') return false;
+        if (key == 'q' || key == 'Q') return false; // Returns false if the player pressed Q to quit.
         else if (key == 'w' || key == 'W' || key == KEY_UP) wantDir = UP;
         else if (key == 'a' || key == 'A' || key == KEY_LEFT) wantDir = LEFT;
         else if (key == 's' || key == 'S' || key == KEY_DOWN) wantDir = DOWN;
@@ -294,18 +252,17 @@ void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
     const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
     */
 
-    if (wantDir != NO_DIR && !isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])){
-        pacDir = wantDir;
-    }
-    
     if (pacDir == NO_DIR || isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
         return;
+    } else {
+        pacDir = wantDir;   // Change the direction of Pac-man if the wantdir is valid.
     }
 
-    pacRow += DR[pacDir]; pacCol += DC[pacDir];
+    pacRow += DR[pacDir]; pacCol += DC[pacDir]; // Move Pac-man.
 }
 
 // Eats the dot at Pac-Man's cell, if there is one.
+// pp = -1 if Pac-man ate the PP.
 void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
             int& score, int& dotsLeft, int& pp) {
     // TODO:
@@ -318,7 +275,7 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
         dotsLeft -= 1;
     } else if (maze[pacRow][pacCol] == 'o'){
         maze[pacRow][pacCol] = ' ';
-        pp = -1;
+        pp = -1;    // ========================== Activate PP ==========================
         score += PP_SCORE;
         dotsLeft -= 1;
     }
@@ -336,13 +293,14 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 
 void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, int pp) {
     // use random number to choose if the ghost random or BFS
+    moveGhostRamdon(maze, row, col, dir);
 }
 
 void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     int directions[DIRS] = {0}, counter = 0;
     for (int d = 0; d < DIRS; d++){
         if (!isWall(maze, row + DR[d], col + DC[d]) && (dir == NO_DIR || d != OPPOSITE[dir])){
-            directions[d] = 1; counter++;
+            directions[d] = 1; counter++;   // Count the valid dirs.
         }
     }
 
@@ -354,7 +312,7 @@ void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
         }
     }
 
-    int randNum = (counter != 0) ? rand() % counter : DIRS; // I don't want to write line 374 twice
+    int randNum = (counter != 0) ? rand() % counter : DIRS;
 
     for (int i = 0; i < DIRS; i++){
         if (directions[i] != 1){
@@ -393,7 +351,8 @@ void moveGhostPP(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
 // ends when no lives are left.
 // ======================================================================
 
-// Returns true if any ghost is on the same cell as Pac-Man.
+// Returns the id of the ghost if any ghost is on the same cell as Pac-Man.
+// Returns -1 if no any ghost is on the same cell as Pac-man.
 int checkCaught(int pacRow, int pacCol,
                  const int ghostRow[], const int ghostCol[], int numGhosts) {
 
@@ -477,7 +436,7 @@ int main(int argc, char* argv[]) {
         // ---- the game loop: one iteration is one game step ----
         bool won = false;
         int step = 0;
-        int pp = 1;
+        int pp = 0; // The defult value of pp (inactive).
         int pp_step = 0;
         while (true) {
             if (!handleInput(wantDir)) {
@@ -491,23 +450,22 @@ int main(int argc, char* argv[]) {
             movePacman(maze, pacRow, pacCol, pacDir, wantDir);
             eatDot(maze, pacRow, pacCol, score, dotsLeft, pp);
 
-            // cheak if power pellet should still function or not
+            // cheak if PP should still function or not.
+            // If pp == -1, Pac-man just ate the PP. Use pp as step counter.
+            // If pp > 0 and PP should be expired, then set pp to inactive (pp = 0).
             if (pp == -1){
-                if (pp_step == -1){
-                    pp_step = step;
-                } else {
-                    if ((step - pp_step) * STEP_MS >= PP_MS){
-                        pp = 1;
-                        pp_step = -1;
+                pp = step;
+            } else {
+                if (pp > 0){
+                    if ((step - pp) * STEP_MS >= PP_MS){
+                        pp = 0;
                     }
                 }
-                    
             }
 
             // Restruct caught
             // Thought: when pp, use the reverse version of BFS map.
             // pp = +-1
-            
             int caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             if (caught == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
