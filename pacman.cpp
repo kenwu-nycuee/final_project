@@ -331,27 +331,64 @@ void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
-int findBFS(){
-    return 0;
-}
-
 void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS], int pacRow, int pacCol){
+    for (int i = 0; i < ROWS; i++){
+        for (int j = 0; j < COLS; j++){
+            BFSmap[i][j] = -1;
+        }
+    }
+
     BFSmap[pacRow][pacCol] = 0;
+    int d = 0;
+    bool changed = true;
 
-
+    while (changed) {
+        changed = false;
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (BFSmap[row][col] == d) {
+                    for (int k = 0; k < DIRS; k++) {
+                        if (!isWall(maze, row + DR[k], col + DC[k])
+                             && BFSmap[row + DR[k]][col + DC[k]] == -1){
+                            BFSmap[row + DR[k]][col + DC[k]] = d + 1;
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+        d++;
+    }
 }
 
-void moveGhostBFS(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir, int pp){
-// pp == 1: normal, pp == -1: power pellet
+void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
+    dir = 0;
+    for (int d = 1; d < 4; d++){
+        if (BFSmap[row + DR[d]][col + DC[d]] < BFSmap[row + DR[dir]][col + DC[dir]]){
+            dir = d;
+        }
+    }
+    row += DR[dir]; col += DC[dir];
 }
 
-void moveGhostPP(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
-
+void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
+    dir = 0;
+    for (int d = 1; d < 4; d++){
+        if (BFSmap[row + DR[d]][col + DC[d]] > BFSmap[row + DR[dir]][col + DC[dir]]){
+            dir = d;
+        }
+    }
+    row += DR[dir]; col += DC[dir];
 }
 
-void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, int pp) {
-    // use random number to choose if the ghost random or BFS
-    moveGhostRamdon(maze, row, col, dir);
+void moveGhost(const char maze[ROWS][COLS], const int BFSmap[ROWS][COLS], int& row, int& col, int& dir, int pp) {
+    if (pp == 0){
+        moveGhostRamdon(maze, row, col, dir);
+        // moveGhostBFS(BFSmap, row, col, dir);
+    } else {
+        moveGhostPP(BFSmap, row, col, dir);
+    }
+    
 }
 
 // ======================================================================
@@ -436,6 +473,7 @@ int main(int argc, char* argv[]) {
     int ghostDir[MAX_GHOSTS] = {};       // each ghost's last direction (NO_DIR: has not moved yet)
     int dotsLeft = 0;                    // dots ('.' and 'o') not eaten yet
     int score = 0, lives = 0;
+    int BFSmap[ROWS][COLS] = {};
 
     showStartScreen();
     if (waitForKey(" \nq") == 'q') {
@@ -461,6 +499,7 @@ int main(int argc, char* argv[]) {
         clearScreen();
         drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "READY!");
         sleepMs(1500);
+
 
         // ---- the game loop: one iteration is one game step ----
         bool won = false;
@@ -490,12 +529,20 @@ int main(int argc, char* argv[]) {
                 }
             }
 
+            // Fill BFSmap with -1;
+            for (int i = 0; i < ROWS; i++){
+                for (int j = 0; j < COLS; j++){
+                    BFSmap[i][j] = -1;
+                }
+            }
+
             // Move ghost.
             int caught = -1;
             caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
+            BFSmapMaker(maze, BFSmap, pacRow, pacCol);
             if (caught == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
-                    moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i], pp);
+                    moveGhost(maze, BFSmap, ghostRow[i], ghostCol[i], ghostDir[i], pp);
                 }
                 caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             }
