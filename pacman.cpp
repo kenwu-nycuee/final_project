@@ -259,41 +259,25 @@ bool handleInput(int& wantDir) {
 // Moves Pac-Man one cell, if he can.
 void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
                 int& pacDir, int wantDir) {
-    // TODO:
-    // 1. Turn: if wantDir is not NO_DIR and the cell next to Pac-Man in
-    //    direction wantDir is not a wall (use isWall), set pacDir to wantDir.
-    //    (wantDir is not reset. If the player presses a direction slightly
-    //    before reaching a corner, Pac-Man turns as soon as he can.)
-    // 2. If pacDir is NO_DIR, or the cell next to Pac-Man in direction pacDir
-    //    is a wall, return: Pac-Man stays where he is.
-    // 3. Move Pac-Man one cell in direction pacDir.
 
-    /*
-    // Directions. DR[d] and DC[d] are the row and column change of one step in
-    // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
-    const int NO_DIR = -1;
-    const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
-    const int DR[4] = {-1, 1, 0, 0};
-    const int DC[4] = {0, 0, -1, 1};
-    const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
-    */
-
-    if (pacDir == NO_DIR || isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
-        return;
-    } else {
-        pacDir = wantDir;   // Change the direction of Pac-man if the wantdir is valid.
+    // Turn dir if exist and valid.
+    if (wantDir != NO_DIR && !isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])){
+        pacDir = wantDir;
     }
 
-    pacRow += DR[pacDir]; pacCol += DC[pacDir]; // Move Pac-man.
+    // Don't move if not vaild.
+    if (pacDir == NO_DIR || isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
+        return;
+    }
+
+    // Move Pac-man.
+    pacRow += DR[pacDir]; pacCol += DC[pacDir]; 
 }
 
 // Eats the dot at Pac-Man's cell, if there is one.
-// pp = -1 if Pac-man ate the PP.
+// Turn pp into -1 if Pac-man ate the PP.
 void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
             int& score, int& dotsLeft, int& pp) {
-    // TODO:
-    // If maze[pacRow][pacCol] is '.' or 'o', change it to ' ', add DOT_SCORE
-    // to score, and subtract 1 from dotsLeft.
 
     if (maze[pacRow][pacCol] == '.'){
         maze[pacRow][pacCol] = ' ';
@@ -315,7 +299,6 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 // Moves one ghost one cell in a random direction. row, col and dir are the
 // variables of that ghost; main() calls this once for every ghost, e.g.
 // moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
-
 
 void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     int directions[DIRS] = {0}, counter = 0;
@@ -402,7 +385,8 @@ void showStartScreen() {
     // controls, and the line "Press ENTER or SPACE to start, Q to quit."
     // The design is up to you.
     clearScreen();
-    for (int i = 0; i < ROWS; i++){
+    moveCursorHome();
+    for (int i = 0; i < 16; i++){
         cout << STARTSCREEN[i] << '\n';
     }
 
@@ -414,12 +398,17 @@ void showEndScreen(bool won, int score) {
     // Call clearScreen(), then print "YOU WIN!" if won is true, or
     // "GAME OVER" otherwise. Then print the final score and the line
     // "Press R to play again, Q to quit." The design is up to you.
+    clearScreen();
+    moveCursorHome();
     if (won){
         cout << BOLD_YELLOW + "YOU WIN!\n" + RESET_FONT;
     } else {
         cout << BOLD_RED + "GAME OVER\n" + RESET_FONT;
     }
 
+    cout << "Final score: " << score << '\n';
+
+    // "Press R to play again, Q to quit."
     for (int i = 0; i < 1; i++){
         cout << ENDSCREEN[i] << '\n';
     }
@@ -478,6 +467,7 @@ int main(int argc, char* argv[]) {
         int step = 0;
         int pp = 0; // The defult value of pp (inactive).
         while (true) {
+            // Handle input.
             if (!handleInput(wantDir)) {
                 quit = true;
                 break;
@@ -525,40 +515,40 @@ int main(int argc, char* argv[]) {
                 if (pp == 0){       // If a ghost caught Pac-Man.
                     lives--;
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
-                            score, lives, "CAUGHT!");
+                            score, lives, BOLD_RED + "CAUGHT!" + RESET_FONT);
                     sleepMs(1200);
                     if (lives == 0) break;   // game over
                     resetPacman(pacRow, pacCol, pacDir, wantDir, pacStartRow, pacStartCol);
                     resetGhosts(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, numGhosts);
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
-                            score, lives, "READY!");
+                            score, lives, BOLD_YELLOW + "READY!" + RESET_FONT);
                     sleepMs(1000);
                     continue;
                 } else if (pp > 0){ // If Pac-Man caught a ghost.
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
-                            score, lives, "CAUGHT A GHOST!");
+                            score, lives, BOLD_BLUE + "CAUGHT A GHOST!" + RESET_FONT);
                     sleepMs(600);
                     score += GST_SCORE;
                     resetGhost(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, caught);
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
-                            score, lives, "READY!");
+                            score, lives, BOLD_YELLOW + "READY!" + RESET_FONT);
                     sleepMs(1000);
                     continue;
                 }
-                caught = -1;
-
+            }
 
             drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "");
             sleepMs(STEP_MS);
-            }
+
+            if (quit) break;
+        }
 
         // ---- the game is over ----
         showEndScreen(won, score);
         if (waitForKey("rq") == 'q') quit = true;
-        }
+    }
 
     clearScreen();
     cout << "Thanks for playing!\n";
     return 0;
-    }
 }
