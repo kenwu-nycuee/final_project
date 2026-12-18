@@ -49,6 +49,30 @@ const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
 const int DR[4] = {-1, 1, 0, 0};
 const int DC[4] = {0, 0, -1, 1};
 const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
+const string BOLD_YELLOW = "\033[1;33m";
+const string BOLD_BLUE = "\033[1;34m";
+const string BOLD_RED = "\033[1;31m";
+const string RESET_FONT = "\033[0m";
+const string STARTSCREEN[] = {
+    "╔════════════════════════════════════╗",
+    "║                                    ║",
+    "║              " + BOLD_YELLOW + "PAC-MAN" + RESET_FONT + "               ║",
+    "║                                    ║",
+    "╚════════════════════════════════════╝",
+    "",
+    "Rules:",
+    "  1. Eat all dots to " + BOLD_YELLOW + "win" + RESET_FONT + ".",
+    "  2. You " + BOLD_RED + "lose" + RESET_FONT + " after being caught",
+    "     3 times.",
+    "",
+    "How to move:",
+    "  Use WASD to move Pac-Man.",
+    "",
+    " - Press ENTER to start, Q to quit. -",
+    ""
+};
+
+const string ENDSCREEN[] = {" - Press R to play again, Q to quit. -"};
 
 // ======================================================================
 // Step 1: load the maze and draw it
@@ -124,6 +148,16 @@ void resetPacman(int& pacRow, int& pacCol, int& pacDir, int& wantDir,
     pacDir = NO_DIR; wantDir = NO_DIR;
 }
 
+// Put a single ghost back at its starting cell.
+// main() call this when a ghost was caught by Pac-man while PP is active.
+void resetGhost(int ghostRow[], int ghostCol[], int ghostDir[],
+                 const int ghostStartRow[], const int ghostStartCol[],
+                 int i){
+
+    ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
+    ghostDir[i] = NO_DIR;
+}
+
 // Puts every ghost back at its starting cell.
 // main() calls this when a game starts and after Pac-Man is caught.
 void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
@@ -136,15 +170,7 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
     }
 }
 
-// Put a single ghost back at its starting cell.
-// main() call this when a ghost was caught by Pac-man while PP is active.
-void resetGhost(int ghostRow[], int ghostCol[], int ghostDir[],
-                 const int ghostStartRow[], const int ghostStartCol[],
-                 int i){
 
-    ghostRow[i] = ghostStartRow[i]; ghostCol[i] = ghostStartCol[i];
-    ghostDir[i] = NO_DIR;
-}
 
 
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
@@ -291,11 +317,6 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 // moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
 
 
-void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, int pp) {
-    // use random number to choose if the ghost random or BFS
-    moveGhostRamdon(maze, row, col, dir);
-}
-
 void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     int directions[DIRS] = {0}, counter = 0;
     for (int d = 0; d < DIRS; d++){
@@ -328,7 +349,7 @@ void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
 }
 
 int findBFS(){
-    
+    return 0;
 }
 
 void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS], int pacRow, int pacCol){
@@ -343,6 +364,11 @@ void moveGhostBFS(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir, i
 
 void moveGhostPP(const char BFSmap[ROWS][COLS], int& row, int& col, int& dir){
 
+}
+
+void moveGhost(const char maze[ROWS][COLS], int& row, int& col, int& dir, int pp) {
+    // use random number to choose if the ghost random or BFS
+    moveGhostRamdon(maze, row, col, dir);
 }
 
 // ======================================================================
@@ -375,6 +401,11 @@ void showStartScreen() {
     // Call clearScreen(), then print the title of the game, the rules, the
     // controls, and the line "Press ENTER or SPACE to start, Q to quit."
     // The design is up to you.
+    clearScreen();
+    for (int i = 0; i < ROWS; i++){
+        cout << STARTSCREEN[i] << '\n';
+    }
+
 }
 
 // Shows the end screen after a game. main() then waits for R or Q.
@@ -383,6 +414,15 @@ void showEndScreen(bool won, int score) {
     // Call clearScreen(), then print "YOU WIN!" if won is true, or
     // "GAME OVER" otherwise. Then print the final score and the line
     // "Press R to play again, Q to quit." The design is up to you.
+    if (won){
+        cout << BOLD_YELLOW + "YOU WIN!\n" + RESET_FONT;
+    } else {
+        cout << BOLD_RED + "GAME OVER\n" + RESET_FONT;
+    }
+
+    for (int i = 0; i < 1; i++){
+        cout << ENDSCREEN[i] << '\n';
+    }
 }
 
 // ======================================================================
@@ -507,15 +547,16 @@ int main(int argc, char* argv[]) {
 
             drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "");
             sleepMs(STEP_MS);
-        }
+            }
         if (quit) break;
 
         // ---- the game is over ----
         showEndScreen(won, score);
         if (waitForKey("rq") == 'q') quit = true;
-    }
+        }
 
     clearScreen();
     cout << "Thanks for playing!\n";
     return 0;
+    }
 }
