@@ -477,7 +477,6 @@ int main(int argc, char* argv[]) {
         bool won = false;
         int step = 0;
         int pp = 0; // The defult value of pp (inactive).
-        int pp_step = 0;
         while (true) {
             if (!handleInput(wantDir)) {
                 quit = true;
@@ -502,7 +501,8 @@ int main(int argc, char* argv[]) {
             }
 
             // Move ghost.
-            int caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
+            int caught = -1;
+            caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             if (caught == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
                     moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i], pp);
@@ -521,7 +521,7 @@ int main(int argc, char* argv[]) {
             }
 
             // Caught check.
-            if (caught != -1) {
+            if (caught >= 0) {
                 if (pp == 0){       // If a ghost caught Pac-Man.
                     lives--;
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
