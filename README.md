@@ -16,7 +16,6 @@ when executing:
 wt.exe --size 90,30 wsl.exe --cd "$(pwd)" ./pacman
 
 goal: 
-Finish Step 5
 Restrust caught
 Restruct moveGhostRamdon
 Construct the BFS map in BFSmapMaker

@@ -490,11 +490,9 @@ int main(int argc, char* argv[]) {
             movePacman(maze, pacRow, pacCol, pacDir, wantDir);
             eatDot(maze, pacRow, pacCol, score, dotsLeft, pp);
 
-            // cheak if PP should still function or not.
-            // If pp == -1, Pac-man just ate the PP. Use pp as step counter.
-            // If pp > 0 and PP should be expired, then set pp to inactive (pp = 0).
+            // PP check.
             if (pp == -1){
-                pp = step;
+                pp = step;  // When PP is set to -1 at eatDot, means that Pac-Man had eaten PP.
             } else {
                 if (pp > 0){
                     if ((step - pp) * STEP_MS >= PP_MS){
@@ -503,23 +501,17 @@ int main(int argc, char* argv[]) {
                 }
             }
 
-            // Restruct caught
-            // Thought: when pp, use the reverse version of BFS map.
-            // pp = +-1
+            // Move ghost.
             int caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             if (caught == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
-                    if (pp == 1){
-                        moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i], pp);
-                    } else if (pp == -1){
-
-                    }
-                    
+                    moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i], pp);
                 }
                 caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             }
             step++;
 
+            // Win check.
             if (dotsLeft == 0) {
                 drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
                          score, lives, "ALL DOTS EATEN!");
@@ -527,8 +519,10 @@ int main(int argc, char* argv[]) {
                 won = true;
                 break;
             }
+
+            // Caught check.
             if (caught != -1) {
-                if (pp == 1){
+                if (pp == 0){       // If a ghost caught Pac-Man.
                     lives--;
                     drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
                             score, lives, "CAUGHT!");
@@ -540,15 +534,23 @@ int main(int argc, char* argv[]) {
                             score, lives, "READY!");
                     sleepMs(1000);
                     continue;
-                } else if (pp == -1){
+                } else if (pp > 0){ // If Pac-Man caught a ghost.
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                            score, lives, "CAUGHT A GHOST!");
+                    sleepMs(600);
+                    score += GST_SCORE;
                     resetGhost(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, caught);
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                            score, lives, "READY!");
+                    sleepMs(1000);
+                    continue;
                 }
+                caught = -1;
 
 
             drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "");
             sleepMs(STEP_MS);
             }
-        if (quit) break;
 
         // ---- the game is over ----
         showEndScreen(won, score);
