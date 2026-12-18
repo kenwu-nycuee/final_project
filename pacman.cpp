@@ -74,12 +74,6 @@ const string STARTSCREEN[] = {
 
 const string ENDSCREEN[] = {" - Press R to play again, Q to quit. -"};
 
-// ======================================================================
-// Step 1: load the maze and draw it
-// After this step, the maze, Pac-Man and the ghosts appear on the screen.
-// (Nothing moves yet. Press Ctrl+C to stop the program.)
-// ======================================================================
-
 // Reads the maze file into maze and finds the starting cells.
 // Returns false if the file cannot be opened or does not contain 21 lines
 // of 19 characters; returns true otherwise.
@@ -176,7 +170,7 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
 // `message` is a short text from main(), such as "READY!"; it may be empty.
 void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
-              const int ghostRow[], const int ghostCol[], int numGhosts,
+              const int ghostRow[], const int ghostCol[], int numGhosts, int pp,
               int score, int lives, string message) {
 
     moveCursorHome();
@@ -184,12 +178,16 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
         for (int col = 0; col < COLS; col++){
             bool printed = false;
             if (row == pacRow && col == pacCol){
-                cout << "C ";
+                cout << BOLD_YELLOW + "C " + RESET_FONT;
                 printed = true;
             } else {
                 for (int i = 0; i < numGhosts; i++){
                     if (row == ghostRow[i] && col == ghostCol[i]){
-                        cout << "M ";
+                        if (pp == 0){
+                            cout << BOLD_RED + "M " + RESET_FONT;
+                        } else {
+                            cout << BOLD_BLUE + "M " + RESET_FONT;
+                        }
                         printed = true;
                         break;
                     }
@@ -211,19 +209,13 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
         cout << '\n';
     }
 
-    // Status end other messages.
+    // Status and other messages.
     cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
 
     cout << "W/A/S/D: move   Q: quit";
 
     cout.flush();
 }
-
-// ======================================================================
-// Step 2: move Pac-Man
-// After this step, Pac-Man moves with W/A/S/D, eats dots and scores points.
-// Q quits the game.
-// ======================================================================
 
 // Returns true if (row, col) is a wall or is outside the maze.
 bool isWall(const char maze[ROWS][COLS], int row, int col) {
@@ -256,7 +248,7 @@ bool handleInput(int& wantDir) {
     return true;
 }
 
-// Moves Pac-Man one cell, if he can.
+// Moves Pac-Man one cell, if he can
 void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
                 int& pacDir, int wantDir) {
 
@@ -291,15 +283,7 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
     }
 }
 
-// ======================================================================
-// Step 3: move the ghosts
-// After this step, the ghosts wander around the maze.
-// ======================================================================
-
-// Moves one ghost one cell in a random direction. row, col and dir are the
-// variables of that ghost; main() calls this once for every ghost, e.g.
-// moveGhost(maze, ghostRow[i], ghostCol[i], ghostDir[i]).
-
+// Move the ghost randomly.
 void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     int directions[DIRS] = {0}, counter = 0;
     for (int d = 0; d < DIRS; d++){
@@ -331,7 +315,9 @@ void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
-void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS], int pacRow, int pacCol){
+// Make the BFS map for ghosts.
+void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS],
+     int pacRow, int pacCol){
     for (int i = 0; i < ROWS; i++){
         for (int j = 0; j < COLS; j++){
             BFSmap[i][j] = -1;
@@ -361,6 +347,7 @@ void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS], int pacRow
     }
 }
 
+// Move the ghosts according to the BFS map.
 void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
     dir = 0;
     for (int d = 1; d < 4; d++){
@@ -371,6 +358,7 @@ void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
+// Move the ghosts when PP is activated.
 void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
     dir = 0;
     for (int d = 1; d < 4; d++){
@@ -381,7 +369,9 @@ void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
-void moveGhost(const char maze[ROWS][COLS], const int BFSmap[ROWS][COLS], int& row, int& col, int& dir, int pp) {
+// Move the ghosts.
+void moveGhost(const char maze[ROWS][COLS], const int BFSmap[ROWS][COLS],
+     int& row, int& col, int& dir, int pp) {
     if (pp == 0){
         moveGhostRamdon(maze, row, col, dir);
         // moveGhostBFS(BFSmap, row, col, dir);
@@ -390,12 +380,6 @@ void moveGhost(const char maze[ROWS][COLS], const int BFSmap[ROWS][COLS], int& r
     }
     
 }
-
-// ======================================================================
-// Step 4: getting caught
-// After this step, a ghost that catches Pac-Man costs a life, and the game
-// ends when no lives are left.
-// ======================================================================
 
 // Returns the id of the ghost if any ghost is on the same cell as Pac-Man.
 // Returns -1 if no any ghost is on the same cell as Pac-man.
@@ -410,17 +394,8 @@ int checkCaught(int pacRow, int pacCol,
     return -1;
 }
 
-// ======================================================================
-// Step 5: start and end screens
-// After this step, the game is complete.
-// ======================================================================
-
 // Shows the start screen. main() then waits for ENTER, SPACE or Q.
 void showStartScreen() {
-    // TODO:
-    // Call clearScreen(), then print the title of the game, the rules, the
-    // controls, and the line "Press ENTER or SPACE to start, Q to quit."
-    // The design is up to you.
     clearScreen();
     moveCursorHome();
     for (int i = 0; i < 16; i++){
@@ -431,10 +406,6 @@ void showStartScreen() {
 
 // Shows the end screen after a game. main() then waits for R or Q.
 void showEndScreen(bool won, int score) {
-    // TODO:
-    // Call clearScreen(), then print "YOU WIN!" if won is true, or
-    // "GAME OVER" otherwise. Then print the final score and the line
-    // "Press R to play again, Q to quit." The design is up to you.
     clearScreen();
     moveCursorHome();
     if (won){
@@ -451,9 +422,6 @@ void showEndScreen(bool won, int score) {
     }
 }
 
-// ======================================================================
-// main (given)
-// ======================================================================
 int main(int argc, char* argv[]) {
     string mazeFile = "maze.txt";
     if (argc > 1) mazeFile = argv[1];
@@ -472,6 +440,7 @@ int main(int argc, char* argv[]) {
     int ghostStartRow[MAX_GHOSTS] = {}, ghostStartCol[MAX_GHOSTS] = {};  // each ghost's starting cell ('G')
     int ghostDir[MAX_GHOSTS] = {};       // each ghost's last direction (NO_DIR: has not moved yet)
     int dotsLeft = 0;                    // dots ('.' and 'o') not eaten yet
+    int pp = 0;
     int score = 0, lives = 0;
     int BFSmap[ROWS][COLS] = {};
 
@@ -497,7 +466,7 @@ int main(int argc, char* argv[]) {
         resetGhosts(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, numGhosts);
 
         clearScreen();
-        drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "READY!");
+        drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp, score, lives, "READY!");
         sleepMs(1500);
 
 
@@ -529,13 +498,6 @@ int main(int argc, char* argv[]) {
                 }
             }
 
-            // Fill BFSmap with -1;
-            for (int i = 0; i < ROWS; i++){
-                for (int j = 0; j < COLS; j++){
-                    BFSmap[i][j] = -1;
-                }
-            }
-
             // Move ghost.
             int caught = -1;
             caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
@@ -550,7 +512,7 @@ int main(int argc, char* argv[]) {
 
             // Win check.
             if (dotsLeft == 0) {
-                drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp,
                          score, lives, "ALL DOTS EATEN!");
                 sleepMs(1500);
                 won = true;
@@ -561,30 +523,30 @@ int main(int argc, char* argv[]) {
             if (caught >= 0) {
                 if (pp == 0){       // If a ghost caught Pac-Man.
                     lives--;
-                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp,
                             score, lives, BOLD_RED + "CAUGHT!" + RESET_FONT);
                     sleepMs(1200);
                     if (lives == 0) break;   // game over
                     resetPacman(pacRow, pacCol, pacDir, wantDir, pacStartRow, pacStartCol);
                     resetGhosts(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, numGhosts);
-                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp,
                             score, lives, BOLD_YELLOW + "READY!" + RESET_FONT);
                     sleepMs(1000);
                     continue;
                 } else if (pp > 0){ // If Pac-Man caught a ghost.
-                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp,
                             score, lives, BOLD_BLUE + "CAUGHT A GHOST!" + RESET_FONT);
                     sleepMs(600);
                     score += GST_SCORE;
                     resetGhost(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, caught);
-                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts,
+                    drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp,
                             score, lives, BOLD_YELLOW + "READY!" + RESET_FONT);
                     sleepMs(1000);
                     continue;
                 }
             }
 
-            drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, score, lives, "");
+            drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp, score, lives, "");
             sleepMs(STEP_MS);
 
             if (quit) break;
