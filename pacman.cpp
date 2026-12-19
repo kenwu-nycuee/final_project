@@ -29,7 +29,7 @@ const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse
 
 // Fonts and start/end messages.
 const string BOLD_YELLOW = "\033[1;33m";
-const string BOLD_BLUE = "\033[1;34m";
+const string BOLD_BLUE = "\033[1;34m"; const string BKGND_BLUE = "\033[44m";
 const string BOLD_RED = "\033[1;31m";
 const string RESET_FONT = "\033[0m";
 const string STARTSCREEN[] = {
@@ -151,7 +151,7 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
             } else {
                 for (int i = 0; i < numGhosts; i++){
                     if (row == ghostRow[i] && col == ghostCol[i]){
-                        if (pp == 0){
+                        if (pp == 0 || (pp <= 10 && pp % 2 == 0)){
                             cout << BOLD_RED  + "M " + RESET_FONT;
                         } else {
                             cout << BOLD_BLUE + "M " + RESET_FONT;
@@ -164,7 +164,7 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
 
             if (!printed){  // If the address has neither the Pac-man of the ghosts.
                 if (maze[row][col] == '#'){
-                    cout << BOLD_BLUE + "██" + RESET_FONT;   // Wall.
+                    cout << BKGND_BLUE + "  " + RESET_FONT;   // Wall.
                 } else if (maze[row][col] == '.'){
                     cout << ". ";   // Dots.
                 } else if (maze[row][col] == 'o'){
