@@ -17,8 +17,8 @@ const int START_LIVES   = 3;
 const int DOT_SCORE = 10;       // points for eating one dot
 const int PP_SCORE  = 50;       // points for eating one power pellet
 const int GST_SCORE = 200;      // points for eating one blue ghost
-const int STEP_MS   = 150;      // length of one game step, in milliseconds
-const int PP_MS     = 6000;     // length of the PP effect
+const int STEP_MS   = 120;      // length of one game step, in milliseconds
+const int PP_MS     = 30 * STEP_MS;     // length of the PP effect
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
@@ -30,11 +30,11 @@ const int DC[4]       = {0, 0, -1, 1};
 const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
 
 // Fonts and start/end messages.
-const string BOLD_YELLOW = "\033[1;33m";
-const string BOLD_BLUE   = "\033[1;34m";
-const string BKGND_BLUE  = "\033[44m";
-const string BOLD_RED    = "\033[1;31m";
-const string RESET_FONT  = "\033[0m";
+const string BOLD_YELLOW   = "\033[1;33m";
+const string BOLD_BLUE     = "\033[1;34m";
+const string BKGND_BLUE    = "\033[44m";
+const string BOLD_RED      = "\033[1;31m";
+const string RESET_FONT    = "\033[0m";
 const string STARTSCREEN[] = {
     "╔════════════════════════════════════╗",
     "║                                    ║",
@@ -64,7 +64,7 @@ const string ENDSCREEN[]   = {
     "║                                    ║",
     "╚════════════════════════════════════╝",
     "",
-    "║         Final score: ",
+    "         Final score: ",
     "",
     " - Press R to play again, Q to quit. - "
 };
@@ -85,10 +85,13 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
     }
 
     numGhosts = 0, dotsLeft = 0;
-    int row = 0;
     string newLine;
 
-    while (getline(gameMap, newLine)){
+    for (int row = 0; row < ROWS; row++){
+        if (!getline(gameMap, newLine)){
+            return false;
+        }
+
         if (!newLine.empty() && newLine.back() == '\r'){
             newLine.pop_back(); 
         }
@@ -111,11 +114,6 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
                 pacStartRow = row; pacStartCol = col;   
             }
         }
-        row++;
-    }
-
-    if (row < ROWS){
-        return false;
     }
 
     gameMap.close();
@@ -195,12 +193,11 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
     }
 
     // Status and other messages.
-    if (pp == 0){
-        cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
-    } else {
-        cout << "Score: " << score << "    Lives: " << lives << "    PP: " << pp * STEP_MS << "    " << message << "\033[K\n";
+    cout << "Score: " << score << "    Lives: " << lives << "    ";
+    if (pp != 0){
+        cout << "PP: " << pp * STEP_MS << "    ";
     }
-
+    cout << message << "\033[K\n";
     cout << "W/A/S/D: move   Q: quit";
 
     cout.flush();
@@ -234,8 +231,15 @@ bool isWallBFS(const int BFSmap[ROWS][COLS], int row, int col){
 }
 
 // Return true if Pac-Man is passing through the tunnel.
-bool isTunnel(int row, int col){
-    if (row == 9 && (col == -1 || col == 19)) return true;
+bool isTunnel(const char maze[ROWS][COLS], int row, int col){
+    if (row == -1 || row == ROWS){
+        if (maze[0][col] != '#' && maze[ROWS - 1][col] != '#') return true;
+    }
+
+    if (col == -1 || col == COLS){
+        if (maze[row][0] != '#' && maze[row][COLS - 1] != '#') return true;
+    }
+
     return false;
 }
 
@@ -262,20 +266,27 @@ void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
 
     // Turn dir if exist and valid.
     if (wantDir != NO_DIR && (!isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])
-                         || isTunnel(pacRow + DR[wantDir], pacCol + DC[wantDir]))){
+                         || isTunnel(maze, pacRow + DR[wantDir], pacCol + DC[wantDir]))){
         pacDir = wantDir;
     }
 
-    if (isTunnel(pacRow + DR[pacDir], pacCol + DC[pacDir])){
+    if (pacDir == NO_DIR){
+        return;
+    }
+
+    if (isTunnel(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
         if (pacCol + DC[pacDir] == -1){
-            pacRow += DR[pacDir]; pacCol = 19; 
-        } else {
-            pacRow += DR[pacDir]; pacCol = -1;
+            pacCol = COLS; 
+        } else if (pacCol + DC[pacDir] == COLS){
+            pacCol = -1;
+        } else if (pacRow + DR[pacRow] == -1){
+            pacRow = ROWS;
+        } else if (pacRow + DR[pacRow] == ROWS){
+            pacRow = -1;
         }
     }
 
-    // Don't move if not vaild.
-    if (pacDir == NO_DIR || isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
+    if (isWall(maze, pacRow + DR[pacDir], pacCol + DC[pacDir])){
         return;
     }
 
@@ -453,7 +464,7 @@ void showEndScreen(bool won, int score) {
     i = 10;
     cout << ENDSCREEN[i++] << '\n';
     cout << ENDSCREEN[i++] << setw(5) << score;
-    for (i; i < 14; i++){
+    for (; i < 14; i++){
         cout << ENDSCREEN[i] << '\n';
     }
 
@@ -498,6 +509,7 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         score = 0;
+        pp = 0;
         lives = START_LIVES;
         resetPacman(pacRow, pacCol, pacDir, wantDir, pacStartRow, pacStartCol);
         resetGhosts(ghostRow, ghostCol, ghostDir, ghostStartRow, ghostStartCol, numGhosts);
@@ -510,7 +522,6 @@ int main(int argc, char* argv[]) {
         // ---- the game loop: one iteration is one game step ----
         bool won = false;
         int step = 0;
-        int pp = 0; // The defult value of pp (inactive).
         while (true) {
             // Handle input.
             if (!handleInput(wantDir)) {
@@ -582,8 +593,8 @@ int main(int argc, char* argv[]) {
             drawGame(maze, pacRow, pacCol, ghostRow, ghostCol, numGhosts, pp, score, lives, "");
             sleepMs(STEP_MS);
 
-            if (quit) break;
-        }
+            
+        } if (quit) break;
 
         // ---- the game is over ----
         showEndScreen(won, score);
