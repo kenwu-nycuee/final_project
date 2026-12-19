@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <fstream>
 #include <string>
 #include <cstdlib>
@@ -7,31 +8,33 @@
 
 using namespace std;
 
-const int ROWS = 21;          // every maze has exactly 21 rows
-const int COLS = 19;          // and exactly 19 columns
-const int MAX_GHOSTS = 4;     // at most 4 ghosts ('G') in a maze
+const int ROWS = 21;         // every maze has exactly 21 rows
+const int COLS = 19;         // and exactly 19 columns
 
-const int START_LIVES = 3;
-const int DOT_SCORE = 10;     // points for eating one dot
-const int PP_SCORE = 50;      // points for eating one power pellet
-const int GST_SCORE = 200;    // points for eating one blue ghost
-const int STEP_MS = 150;      // length of one game step, in milliseconds
-const int PP_MS = 6000;       // length of the PP effect
+const int MAX_GHOSTS    = 4;    // at most 4 ghosts ('G') in a maze
+const int START_LIVES   = 3;    
+
+const int DOT_SCORE = 10;       // points for eating one dot
+const int PP_SCORE  = 50;       // points for eating one power pellet
+const int GST_SCORE = 200;      // points for eating one blue ghost
+const int STEP_MS   = 150;      // length of one game step, in milliseconds
+const int PP_MS     = 6000;     // length of the PP effect
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
 const int DIRS = 4;
 const int NO_DIR = -1;
 const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
-const int DR[4] = {-1, 1, 0, 0};
-const int DC[4] = {0, 0, -1, 1};
+const int DR[4]       = {-1, 1, 0, 0};
+const int DC[4]       = {0, 0, -1, 1};
 const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
 
 // Fonts and start/end messages.
 const string BOLD_YELLOW = "\033[1;33m";
-const string BOLD_BLUE = "\033[1;34m"; const string BKGND_BLUE = "\033[44m";
-const string BOLD_RED = "\033[1;31m";
-const string RESET_FONT = "\033[0m";
+const string BOLD_BLUE   = "\033[1;34m";
+const string BKGND_BLUE  = "\033[44m";
+const string BOLD_RED    = "\033[1;31m";
+const string RESET_FONT  = "\033[0m";
 const string STARTSCREEN[] = {
     "╔════════════════════════════════════╗",
     "║                                    ║",
@@ -49,7 +52,22 @@ const string STARTSCREEN[] = {
     "",
     " - Press ENTER to start, Q to quit. -",
     ""};
-const string ENDSCREEN[] = {" - Press R to play again, Q to quit. -"};
+const string ENDSCREEN[]   = {
+    "╔════════════════════════════════════╗",
+    "║                                    ║",
+    "║              " + BOLD_YELLOW + "YOU WIN" + RESET_FONT + "               ║",
+    "║                                    ║",
+    "╚════════════════════════════════════╝",
+    "╔════════════════════════════════════╗",
+    "║                                    ║",
+    "║             " + BOLD_RED + "GAME OVER" + RESET_FONT + "              ║",
+    "║                                    ║",
+    "╚════════════════════════════════════╝",
+    "",
+    "║         Final score: ",
+    "",
+    " - Press R to play again, Q to quit. - "
+};
 
 // Reads the maze file into maze and finds the starting cells.
 // Returns false if the file cannot be opened or does not contain 21 lines
@@ -135,11 +153,10 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
     }
 }
 
-
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
 void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
-              const int ghostRow[], const int ghostCol[], int numGhosts, int pp,
-              int score, int lives, string message) {
+               const int ghostRow[], const int ghostCol[], int numGhosts,
+               int pp, int score, int lives, string message) {
 
     moveCursorHome();
     for (int row = 0; row < ROWS; row++){
@@ -349,7 +366,8 @@ void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS],
 }
 
 // Move the ghost according to the BFS map.
-void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& outputDir){
+void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col,
+     int& outputDir){
 
     int dir = 0;
     while (isWallBFS(BFSmap, row + DR[dir], col + DC[dir])){
@@ -421,18 +439,24 @@ void showStartScreen() {
 void showEndScreen(bool won, int score) {
     clearScreen();
     moveCursorHome();
+    int i = 0;
     if (won){
-        cout << BOLD_YELLOW + "YOU WIN!\n" + RESET_FONT;
+        for (i = 0; i < 5; i++){
+            cout << ENDSCREEN[i] << '\n';
+        }
     } else {
-        cout << BOLD_RED + "GAME OVER\n" + RESET_FONT;
+        for (i = 5; i < 10; i++){
+            cout << ENDSCREEN[i] << '\n';
+        }
     }
 
-    cout << "Final score: " << score << '\n';
-
-    // "Press R to play again, Q to quit."
-    for (int i = 0; i < 1; i++){
+    i = 10;
+    cout << ENDSCREEN[i++] << '\n';
+    cout << ENDSCREEN[i++] << setw(5) << score;
+    for (i; i < 14; i++){
         cout << ENDSCREEN[i] << '\n';
     }
+
 }
 
 int main(int argc, char* argv[]) {
@@ -502,7 +526,7 @@ int main(int argc, char* argv[]) {
 
             // PP check.
             if (pp == -1){  // When PP is set to -1 at eatDot, means that Pac-Man had eaten PP.
-                pp = PP_MS / STEP_MS;    // Each PP can affect the ghosts for 6000 ms.
+                pp = PP_MS / STEP_MS;
             } else if (pp > 0){
                 pp--;
             }
