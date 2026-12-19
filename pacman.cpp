@@ -184,7 +184,7 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
                 for (int i = 0; i < numGhosts; i++){
                     if (row == ghostRow[i] && col == ghostCol[i]){
                         if (pp == 0){
-                            cout << BOLD_RED + "M " + RESET_FONT;
+                            cout << BOLD_RED  + "M " + RESET_FONT;
                         } else {
                             cout << BOLD_BLUE + "M " + RESET_FONT;
                         }
@@ -196,7 +196,7 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
 
             if (!printed){  // If the address has neither the Pac-man of the ghosts.
                 if (maze[row][col] == '#'){
-                    cout << "##";   // Wall.
+                    cout << BOLD_BLUE + "██" + RESET_FONT;   // Wall.
                 } else if (maze[row][col] == '.'){
                     cout << ". ";   // Dots.
                 } else if (maze[row][col] == 'o'){
@@ -225,6 +225,19 @@ bool isWall(const char maze[ROWS][COLS], int row, int col) {
     }
     
     if (maze[row][col] == '#'){
+        return true;    //(row, col) is a wall.
+    }
+
+    return false;
+}
+
+bool isWallBFS(const int BFSmap[ROWS][COLS], int row, int col){
+
+    if (row < 0 || row > ROWS - 1 || col < 0 || col > COLS - 1){
+        return true;    // (row, col) is outside the maze.
+    }
+    
+    if (BFSmap[row][col] == -1){
         return true;    //(row, col) is a wall.
     }
 
@@ -300,6 +313,7 @@ void eatDot(char maze[ROWS][COLS], int pacRow, int pacCol,
 
 // Move the ghost randomly.
 void moveGhostRamdon(const char maze[ROWS][COLS], int& row, int& col, int& dir){
+    
     int directions[DIRS] = {0}, counter = 0;
     for (int d = 0; d < DIRS; d++){
         if (!isWall(maze, row + DR[d], col + DC[d]) && (dir == NO_DIR || d != OPPOSITE[dir])){
@@ -363,14 +377,22 @@ void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS],
 }
 
 // Move the ghosts according to the BFS map.
-void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
-    dir = 0;
-    for (int d = 1; d < 4; d++){
-        if (BFSmap[row + DR[d]][col + DC[d]] < BFSmap[row + DR[dir]][col + DC[dir]]){
+void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& outputDir){
+    int dir = 0;
+    while (isWallBFS(BFSmap, row + DR[dir], col + DC[dir])){
+        dir += 1;
+    }
+
+    for (int d = dir; d < 4; d++){
+        if (!isWallBFS(BFSmap, row + DR[d], col + DC[d])
+             && (BFSmap[row + DR[d]][col + DC[d]] < BFSmap[row + DR[dir]][col + DC[dir]])){
             dir = d;
         }
     }
-    row += DR[dir]; col += DC[dir];
+
+    outputDir = dir;
+
+    row += DR[outputDir]; col += DC[outputDir];
 }
 
 // Move the ghosts when PP is activated.
@@ -384,12 +406,15 @@ void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
     row += DR[dir]; col += DC[dir];
 }
 
-// Move the ghosts.
+// Move the ghosts. Only one ghost (id == 0) follows the shortest path to Pac-Man.
 void moveGhost(const char maze[ROWS][COLS], const int BFSmap[ROWS][COLS],
-     int& row, int& col, int& dir, int pp) {
+     int& row, int& col, int& dir, int pp, int id) {
     if (pp == 0){
-        moveGhostRamdon(maze, row, col, dir);
-        // moveGhostBFS(BFSmap, row, col, dir);
+        if (id == 0){
+            moveGhostBFS(BFSmap, row, col, dir);
+        } else {
+            moveGhostRamdon(maze, row, col, dir);
+        }
     } else {
         moveGhostPP(BFSmap, row, col, dir);
     }
@@ -519,7 +544,7 @@ int main(int argc, char* argv[]) {
             BFSmapMaker(maze, BFSmap, pacRow, pacCol);
             if (caught == -1 && step % 5 != 4) {   // ghosts rest every 5th step
                 for (int i = 0; i < numGhosts; i++) {
-                    moveGhost(maze, BFSmap, ghostRow[i], ghostCol[i], ghostDir[i], pp);
+                    moveGhost(maze, BFSmap, ghostRow[i], ghostCol[i], ghostDir[i], pp, i);
                 }
                 caught = checkCaught(pacRow, pacCol, ghostRow, ghostCol, numGhosts);
             }
