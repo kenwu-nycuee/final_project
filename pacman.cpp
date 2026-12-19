@@ -231,6 +231,12 @@ bool isWall(const char maze[ROWS][COLS], int row, int col) {
     return false;
 }
 
+// Return true if Pac-Man is passing through the tunnel.
+bool isTunnel(int row, int col){
+    if (row == 9 && (col == -1 || col == 19)) return true;
+    return false;
+}
+
 // Reads every key pressed since the last game step and updates wantDir.
 // Returns false if the player pressed Q (quit); returns true otherwise.
 bool handleInput(int& wantDir) {
@@ -253,8 +259,17 @@ void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
                 int& pacDir, int wantDir) {
 
     // Turn dir if exist and valid.
-    if (wantDir != NO_DIR && !isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])){
+    if (wantDir != NO_DIR && (!isWall(maze, pacRow + DR[wantDir], pacCol + DC[wantDir])
+                         || isTunnel(pacRow + DR[wantDir], pacCol + DC[wantDir]))){
         pacDir = wantDir;
+    }
+
+    if (isTunnel(pacRow + DR[pacDir], pacCol + DC[pacDir])){
+        if (pacCol + DC[pacDir] == -1){
+            pacRow += DR[pacDir]; pacCol = 19; 
+        } else {
+            pacRow += DR[pacDir]; pacCol = -1;
+        }
     }
 
     // Don't move if not vaild.
