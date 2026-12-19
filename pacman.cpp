@@ -1,23 +1,3 @@
-// pacman.cpp -- Final Project: Pac-Man (template)
-//
-// Build:  g++ -std=c++17 -Wall -o pacman pacman.cpp
-// Run:    ./pacman              (uses maze.txt)
-//         ./pacman other.txt    (uses another maze file)
-//
-// How to use this template:
-//   This file is a suggested structure of the game. Complete every function
-//   marked "TODO", following the steps in order (Step 1 to Step 5). The file
-//   compiles and runs at every step, so you can build and test your game
-//   after each function you finish.
-//
-//   main() at the bottom of this file is complete. It declares all the
-//   variables of the game and passes them to your functions. Read it to see
-//   when each of your functions is called.
-//
-//   The template is only a suggestion. You may change any part of this file
-//   (or terminal.h), add your own functions, or write the program in your own
-//   way, as long as the game works correctly.
-
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -27,9 +7,6 @@
 
 using namespace std;
 
-// ======================================================================
-// Constants (given)
-// ======================================================================
 const int ROWS = 21;          // every maze has exactly 21 rows
 const int COLS = 19;          // and exactly 19 columns
 const int MAX_GHOSTS = 4;     // at most 4 ghosts ('G') in a maze
@@ -39,7 +16,7 @@ const int DOT_SCORE = 10;     // points for eating one dot
 const int PP_SCORE = 50;      // points for eating one power pellet
 const int GST_SCORE = 200;    // points for eating one blue ghost
 const int STEP_MS = 150;      // length of one game step, in milliseconds
-const int PP_MS = 6000;       // length of one power pellet
+const int PP_MS = 6000;       // length of the PP effect
 
 // Directions. DR[d] and DC[d] are the row and column change of one step in
 // direction d, so the cell next to (r, c) in direction d is (r + DR[d], c + DC[d]).
@@ -49,6 +26,8 @@ const int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
 const int DR[4] = {-1, 1, 0, 0};
 const int DC[4] = {0, 0, -1, 1};
 const int OPPOSITE[4] = {DOWN, UP, RIGHT, LEFT};   // OPPOSITE[d] is the reverse of d
+
+// Fonts and start/end messages.
 const string BOLD_YELLOW = "\033[1;33m";
 const string BOLD_BLUE = "\033[1;34m";
 const string BOLD_RED = "\033[1;31m";
@@ -69,9 +48,7 @@ const string STARTSCREEN[] = {
     "  Use WASD to move Pac-Man.",
     "",
     " - Press ENTER to start, Q to quit. -",
-    ""
-};
-
+    ""};
 const string ENDSCREEN[] = {" - Press R to play again, Q to quit. -"};
 
 // Reads the maze file into maze and finds the starting cells.
@@ -83,41 +60,36 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
               int& dotsLeft) {
 
     ifstream gameMap;
-    gameMap.open(filename); // Open the file.
+    gameMap.open(filename);
 
     if (gameMap.fail()){
         return false;
     }
 
     numGhosts = 0, dotsLeft = 0;
-
-    int row = 0;    // Initialize the row count.
-
+    int row = 0;
     string newLine;
 
-    while (getline(gameMap, newLine)){  // Read the rows.
-        // Remove '/r' on the end of the row if necessary.
+    while (getline(gameMap, newLine)){
         if (!newLine.empty() && newLine.back() == '\r'){
             newLine.pop_back(); 
         }
 
         if (newLine.size() != COLS){
-            return false;   // Check the length of current row.
+            return false;
         }
 
         for (int col = 0; col < newLine.size(); col++){            
-            maze[row][col] = newLine[col];  // Load the map.txt into the map matrix.
+            maze[row][col] = newLine[col];
             if (newLine[col] == '.' || newLine[col] == 'o'){
-                dotsLeft++; // Count dot and pp.
+                dotsLeft++;
             } else if (newLine[col] == 'G' && numGhosts < MAX_GHOSTS){
                 maze[row][col] = ' ';
-                // Store the position of the ghosts.
                 ghostStartRow[numGhosts] = row;
                 ghostStartCol[numGhosts] = col;
                 numGhosts++;
             } else if (newLine[col] == 'P'){
                 maze[row][col] = ' ';
-                // Store the position of the player.
                 pacStartRow = row; pacStartCol = col;   
             }
         }
@@ -125,11 +97,10 @@ bool loadMaze(string filename, char maze[ROWS][COLS],
     }
 
     if (row < ROWS){
-        return false;   // Check the row counts of the map.
+        return false;
     }
 
     gameMap.close();
-
     return true;
 }
 
@@ -165,10 +136,7 @@ void resetGhosts(int ghostRow[], int ghostCol[], int ghostDir[],
 }
 
 
-
-
 // Draws one frame: the maze with Pac-Man and the ghosts, then a status line.
-// `message` is a short text from main(), such as "READY!"; it may be empty.
 void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
               const int ghostRow[], const int ghostCol[], int numGhosts, int pp,
               int score, int lives, string message) {
@@ -210,7 +178,11 @@ void drawGame(const char maze[ROWS][COLS], int pacRow, int pacCol,
     }
 
     // Status and other messages.
-    cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
+    if (pp == 0){
+        cout << "Score: " << score << "    Lives: " << lives << "    " << message << "\033[K\n";
+    } else {
+        cout << "Score: " << score << "    Lives: " << lives << "    PP: " << pp * STEP_MS << "    " << message << "\033[K\n";
+    }
 
     cout << "W/A/S/D: move   Q: quit";
 
@@ -376,8 +348,9 @@ void BFSmapMaker(const char maze[ROWS][COLS], int BFSmap[ROWS][COLS],
     }
 }
 
-// Move the ghosts according to the BFS map.
+// Move the ghost according to the BFS map.
 void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col, int& outputDir){
+
     int dir = 0;
     while (isWallBFS(BFSmap, row + DR[dir], col + DC[dir])){
         dir += 1;
@@ -528,14 +501,10 @@ int main(int argc, char* argv[]) {
             eatDot(maze, pacRow, pacCol, score, dotsLeft, pp);
 
             // PP check.
-            if (pp == -1){
-                pp = step;  // When PP is set to -1 at eatDot, means that Pac-Man had eaten PP.
-            } else {
-                if (pp > 0){
-                    if ((step - pp) * STEP_MS >= PP_MS){
-                        pp = 0;
-                    }
-                }
+            if (pp == -1){  // When PP is set to -1 at eatDot, means that Pac-Man had eaten PP.
+                pp = PP_MS / STEP_MS;    // Each PP can affect the ghosts for 6000 ms.
+            } else if (pp > 0){
+                pp--;
             }
 
             // Move ghost.
