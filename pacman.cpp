@@ -399,13 +399,21 @@ void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col,
 
 // Move the ghosts when PP is activated.
 void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
-    dir = 0;
-    for (int d = 1; d < 4; d++){
-        if (BFSmap[row + DR[d]][col + DC[d]] > BFSmap[row + DR[dir]][col + DC[dir]]){
+    int dir = 0;
+    while (isWallBFS(BFSmap, row + DR[dir], col + DC[dir])){
+        dir += 1;
+    }
+
+    for (int d = dir; d < 4; d++){
+        if (!isWallBFS(BFSmap, row + DR[d], col + DC[d])
+             && (BFSmap[row + DR[d]][col + DC[d]] > BFSmap[row + DR[dir]][col + DC[dir]])){
             dir = d;
         }
     }
-    row += DR[dir]; col += DC[dir];
+
+    outputDir = dir;
+
+    row += DR[outputDir]; col += DC[outputDir];
 }
 
 // Move the ghosts. Only one ghost (id == 0) follows the shortest path to Pac-Man.
