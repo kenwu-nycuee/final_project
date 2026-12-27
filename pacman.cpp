@@ -279,9 +279,9 @@ void movePacman(const char maze[ROWS][COLS], int& pacRow, int& pacCol,
             pacCol = COLS; 
         } else if (pacCol + DC[pacDir] == COLS){
             pacCol = -1;
-        } else if (pacRow + DR[pacRow] == -1){
+        } else if (pacRow + DR[pacDir] == -1){
             pacRow = ROWS;
-        } else if (pacRow + DR[pacRow] == ROWS){
+        } else if (pacRow + DR[pacDir] == ROWS){
             pacRow = -1;
         }
     }
