@@ -398,7 +398,7 @@ void moveGhostBFS(const int BFSmap[ROWS][COLS], int& row, int& col,
 }
 
 // Move the ghosts when PP is activated.
-void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& dir){
+void moveGhostPP(const int BFSmap[ROWS][COLS], int& row, int& col, int& outputDir){
     int dir = 0;
     while (isWallBFS(BFSmap, row + DR[dir], col + DC[dir])){
         dir += 1;
